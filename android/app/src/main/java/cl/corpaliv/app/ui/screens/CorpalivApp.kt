@@ -1,5 +1,18 @@
 package cl.corpaliv.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Alignment
+import cl.corpaliv.app.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,7 +120,11 @@ fun CorpalivApp(vm: AppViewModel = viewModel()) {
             topBar = {
                 TopAppBar(
                     title = {
-                        Text("CORPALIV", fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(R.drawable.marca_corpaliv), contentDescription = null, modifier = Modifier.size(32.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("CORPALIV", fontWeight = FontWeight.Bold)
+                        }
                     },
                     navigationIcon = {
                         if (state.pantalla !in setOf(
@@ -319,7 +336,12 @@ fun CorpalivApp(vm: AppViewModel = viewModel()) {
                     }
                 }
 
-                when (state.pantalla) {
+                AnimatedContent(
+                    targetState = state.pantalla,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "Cambio de pantalla"
+                ) { pantalla ->
+                when (pantalla) {
                     Pantalla.INICIO -> Inicio(vm)
                     Pantalla.PROGRAMAS -> Programas(vm)
                     Pantalla.DETALLE -> Detalle(vm, state)
@@ -354,6 +376,7 @@ fun CorpalivApp(vm: AppViewModel = viewModel()) {
                     }
 
                     Pantalla.GESTION_DETALLE -> GestionDetalle(vm, state)
+                }
                 }
             }
         }

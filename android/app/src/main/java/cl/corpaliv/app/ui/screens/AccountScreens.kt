@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import cl.corpaliv.app.viewmodel.CuentaValidator
 import cl.corpaliv.app.viewmodel.AppState
 import cl.corpaliv.app.viewmodel.AppViewModel
 import cl.corpaliv.app.viewmodel.Pantalla
@@ -19,10 +20,10 @@ import cl.corpaliv.app.viewmodel.Pantalla
 @Composable
 internal fun AccesoCuenta(vm: AppViewModel) {
     var usuario by rememberSaveable { mutableStateOf("") }
-    var clave by rememberSaveable { mutableStateOf("") }
+    var clave by remember { mutableStateOf("") }
 
     Heading("Acceso a mi cuenta", "Ingresa tus datos para continuar.")
-    Campo(usuario, "Nombre de usuario") { usuario = it }
+    Campo(usuario, "Nombre de usuario", error = if (usuario.isNotEmpty() && !CuentaValidator.usuario(usuario)) "Usa entre 3 y 60 caracteres" else null) { usuario = it }
     Campo(clave, "Contraseña", password = true) { clave = it }
 
     PrimaryButton("Ingresar", usuario.isNotBlank() && clave.isNotBlank()) {
@@ -38,18 +39,18 @@ internal fun RegistroCuentaScreen(vm: AppViewModel) {
     var nombre by rememberSaveable { mutableStateOf("") }
     var correo by rememberSaveable { mutableStateOf("") }
     var usuario by rememberSaveable { mutableStateOf("") }
-    var clave by rememberSaveable { mutableStateOf("") }
+    var clave by remember { mutableStateOf("") }
 
     Heading("Crear cuenta", "Regístrate como colaborador.")
-    Campo(nombre, "Nombre completo") { nombre = it }
-    Campo(correo, "Correo electrónico", email = true) { correo = it }
-    Campo(usuario, "Nombre de usuario") { usuario = it }
-    Campo(clave, "Contraseña", password = true) { clave = it }
+    Campo(nombre, "Nombre completo", error = if (nombre.isNotEmpty() && !CuentaValidator.nombre(nombre)) "Ingresa un nombre de hasta 100 caracteres" else null) { nombre = it }
+    Campo(correo, "Correo electrónico", email = true, error = if (correo.isNotEmpty() && !CuentaValidator.correo(correo)) "Ingresa un correo válido" else null) { correo = it }
+    Campo(usuario, "Nombre de usuario", error = if (usuario.isNotEmpty() && !CuentaValidator.usuario(usuario)) "Usa entre 3 y 60 caracteres" else null) { usuario = it }
+    Campo(clave, "Contraseña", password = true, error = if (clave.isNotEmpty() && !CuentaValidator.clave(clave)) "Usa al menos 8 caracteres" else null) { clave = it }
 
     PrimaryButton(
         "Crear cuenta",
-        nombre.isNotBlank() && correo.isNotBlank() &&
-                usuario.isNotBlank() && clave.length >= 8
+        CuentaValidator.nombre(nombre) && CuentaValidator.correo(correo) &&
+                CuentaValidator.usuario(usuario) && CuentaValidator.clave(clave)
     ) {
         vm.registrarCuenta(nombre.trim(), correo.trim(), usuario.trim(), clave)
     }
@@ -65,9 +66,9 @@ internal fun RecuperarClaveScreen(vm: AppViewModel) {
         "Recuperar contraseña",
         "Te enviaremos instrucciones al correo de tu cuenta."
     )
-    Campo(correo, "Correo electrónico", email = true) { correo = it }
+    Campo(correo, "Correo electrónico", email = true, error = if (correo.isNotEmpty() && !CuentaValidator.correo(correo)) "Ingresa un correo válido" else null) { correo = it }
 
-    PrimaryButton("Enviar instrucciones", correo.isNotBlank()) {
+    PrimaryButton("Enviar instrucciones", CuentaValidator.correo(correo)) {
         vm.solicitarRecuperacion(correo.trim())
     }
 
@@ -76,18 +77,18 @@ internal fun RecuperarClaveScreen(vm: AppViewModel) {
 
 @Composable
 internal fun RestablecerClaveScreen(vm: AppViewModel, state: AppState) {
-    var token by rememberSaveable { mutableStateOf("") }
-    var clave by rememberSaveable { mutableStateOf("") }
+    var token by remember { mutableStateOf("") }
+    var clave by remember { mutableStateOf("") }
 
     Heading("Cambiar contraseña", "Ingresa el código recibido y una contraseña nueva.")
     Text("Correo: ${state.correoRecuperacion}")
     Campo(token, "Código de recuperación") { token = it }
-    Campo(clave, "Nueva contraseña", password = true) { clave = it }
+    Campo(clave, "Nueva contraseña", password = true, error = if (clave.isNotEmpty() && !CuentaValidator.clave(clave)) "Usa al menos 8 caracteres" else null) { clave = it }
 
     PrimaryButton(
         "Guardar contraseña",
         state.correoRecuperacion.isNotBlank() &&
-                token.isNotBlank() && clave.length >= 8
+                token.isNotBlank() && CuentaValidator.clave(clave)
     ) {
         vm.restablecerPassword(state.correoRecuperacion, token.trim(), clave)
     }
@@ -123,6 +124,7 @@ internal fun Campo(
     etiqueta: String,
     password: Boolean = false,
     email: Boolean = false,
+    error: String? = null,
     onCambio: (String) -> Unit
 ) {
     OutlinedTextField(
@@ -131,6 +133,8 @@ internal fun Campo(
         label = { Text(etiqueta) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
+        isError = error != null,
+        supportingText = { if (error != null) Text(error) },
         visualTransformation = if (password) {
             PasswordVisualTransformation()
         } else {

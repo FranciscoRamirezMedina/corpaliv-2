@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.corpaliv.app.data.model.*
 import cl.corpaliv.app.data.repository.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -65,6 +66,8 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
         try {
             val resultado = accion()
             _state.update { alCompletar(it, resultado).copy(cargando = false) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.update {
                 it.copy(cargando = false, error = mensajeError(e))
@@ -102,6 +105,8 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
             _state.update {
                 it.copy(feriado = repo.proximoFeriado(), feriadoError = false)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.update { it.copy(feriadoError = true) }
         }
@@ -180,6 +185,8 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
                     }
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.update {
                 it.copy(
@@ -227,6 +234,8 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
             if (cuentasAdministrador == null) {
                 cargarSolicitudes()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.update {
                 it.copy(cargando = false, error = errorCuenta(e))
@@ -267,6 +276,8 @@ class AppViewModel(private val repo: AppRepository) : ViewModel() {
                     mensajeCuenta = "Sesión iniciada."
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             _state.update {
                 it.copy(cargando = false, error = errorCuenta(e))

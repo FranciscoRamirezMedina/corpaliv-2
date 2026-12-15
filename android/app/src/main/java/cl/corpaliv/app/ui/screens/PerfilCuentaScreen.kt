@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.corpaliv.app.data.CameraUriFactory
 import cl.corpaliv.app.data.importarFotoGaleria
+import cl.corpaliv.app.viewmodel.CuentaValidator
 import cl.corpaliv.app.viewmodel.AppState
 import cl.corpaliv.app.viewmodel.AppViewModel
 import cl.corpaliv.app.viewmodel.Pantalla
@@ -149,15 +150,15 @@ internal fun PerfilCuentaScreen(vm: AppViewModel, state: AppState) {
         Text(it, color = MaterialTheme.colorScheme.error)
     }
 
-    Campo(nombre, "Nombre completo") { nombre = it }
-    Campo(correo, "Correo electrónico", email = true) { correo = it }
+    Campo(nombre, "Nombre completo", error = if (!CuentaValidator.nombre(nombre)) "Ingresa un nombre de hasta 100 caracteres" else null) { nombre = it }
+    Campo(correo, "Correo electrónico", email = true, error = if (!CuentaValidator.correo(correo)) "Ingresa un correo válido" else null) { correo = it }
 
     Text("Usuario: ${cuenta.nombreUsuario}")
     Text("Rol: ${cuenta.rol}")
 
     PrimaryButton(
         "Guardar perfil",
-        nombre.isNotBlank() && correo.isNotBlank()
+        CuentaValidator.nombre(nombre) && CuentaValidator.correo(correo)
     ) {
         vm.actualizarPerfil(nombre.trim(), correo.trim())
     }

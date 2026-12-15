@@ -59,10 +59,29 @@ Desde la raíz del proyecto en PowerShell
 .\backend\ms-vinculacion\mvnw.cmd -f .\backend\ms-vinculacion\pom.xml test
 ```
 
-Los informes de líneas de Android registran 90 % en las clases de lógica seleccionadas y 31,52 % en la aplicación completa. Los informes XML están en `docs/`.
+Los informes de líneas de Android registran 87,77 % en las clases de lógica seleccionadas y 31,27 % en la aplicación completa. Los informes XML están en `docs/`.
 
 ## Entrega
 
 El APK firmado se encuentra en `entregables/CORPALIV-2-firmado.apk`. El almacén de firma se conserva localmente en `C:\Users\fandr\corpaliv-firma.jks`. La contraseña se conserva fuera del repositorio.
 
 [Tablero de Trello — CORPALIV, Equipo 08](https://trello.com/b/NTJYMzkT/mi-tablero-de-trello)
+
+## Generar un APK firmado
+
+Configura las variables de firma en PowerShell con tu almacén y alias. Las contraseñas se solicitan de forma oculta y se mantienen en la sesión actual.
+
+```powershell
+$env:CORPALIV_KEYSTORE_PATH = "C:\Users\fandr\corpaliv-firma.jks"
+$env:CORPALIV_KEY_ALIAS = "corpaliv"
+$almacen = Read-Host "Contraseña del almacén" -AsSecureString
+$llave = Read-Host "Contraseña de la llave" -AsSecureString
+$env:CORPALIV_KEYSTORE_PASSWORD = [System.Net.NetworkCredential]::new("", $almacen).Password
+$env:CORPALIV_KEY_PASSWORD = [System.Net.NetworkCredential]::new("", $llave).Password
+.\android\gradlew.bat -p .\android :app:assembleRelease
+Remove-Item Env:CORPALIV_KEYSTORE_PATH, Env:CORPALIV_KEY_ALIAS, Env:CORPALIV_KEYSTORE_PASSWORD, Env:CORPALIV_KEY_PASSWORD
+```
+
+El APK se genera en `android/app/build/outputs/apk/release/`. Sin estas variables, la compilación release queda sin firmar. Mantén el almacén y sus contraseñas fuera del repositorio.
+
+La marca gráfica de la interfaz es una adaptación del proyecto. La foto de perfil se conserva mediante DataStore y archivos privados del dispositivo. Los cambios de pantalla usan `AnimatedContent`.

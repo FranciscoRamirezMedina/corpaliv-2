@@ -5,7 +5,26 @@ plugins {
     id("jacoco")
 }
 
+val firmaRuta = providers.environmentVariable("CORPALIV_KEYSTORE_PATH").orNull
+val firmaClave = providers.environmentVariable("CORPALIV_KEYSTORE_PASSWORD").orNull
+val firmaAlias = providers.environmentVariable("CORPALIV_KEY_ALIAS").orNull
+val firmaClaveEntrada = providers.environmentVariable("CORPALIV_KEY_PASSWORD").orNull
+val datosFirma = listOf(firmaRuta, firmaClave, firmaAlias, firmaClaveEntrada)
+require(datosFirma.all { it.isNullOrBlank() } || datosFirma.all { !it.isNullOrBlank() }) {
+    "Configura todas las variables de firma o ninguna."
+}
+
 android {
+    signingConfigs {
+        if (!firmaRuta.isNullOrBlank()) {
+            create("entrega") {
+                storeFile = file(firmaRuta)
+                storePassword = firmaClave
+                keyAlias = firmaAlias
+                keyPassword = firmaClaveEntrada
+            }
+        }
+    }
     namespace = "cl.corpaliv.app"
     compileSdk = 36
 
@@ -18,7 +37,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (!firmaRuta.isNullOrBlank()) signingConfig = signingConfigs.getByName("entrega")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -55,7 +79,7 @@ tasks.register<JacocoReport>("jacocoLogicReport") {
     sourceDirectories.setFrom(files("src/main/java"))
     classDirectories.setFrom(fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
         include("cl/corpaliv/app/viewmodel/AppViewModel*", "cl/corpaliv/app/viewmodel/AppState*", "cl/corpaliv/app/viewmodel/Pantalla*",
-            "cl/corpaliv/app/data/repository/ApiRepository*", "cl/corpaliv/app/viewmodel/FormularioValidator*")
+            "cl/corpaliv/app/data/repository/ApiRepository*", "cl/corpaliv/app/viewmodel/FormularioValidator*", "cl/corpaliv/app/viewmodel/CuentaValidator*")
     })
     reports { xml.required.set(true); html.required.set(true) }
 }
