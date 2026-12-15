@@ -59,7 +59,7 @@ Desde la raíz del proyecto en PowerShell
 .\backend\ms-vinculacion\mvnw.cmd -f .\backend\ms-vinculacion\pom.xml test
 ```
 
-Los informes de líneas de Android registran 87,77 % en las clases de lógica seleccionadas y 31,27 % en la aplicación completa. Los informes XML están en `docs/`.
+Los informes de líneas de Android registran 87,77 % en las clases de lógica seleccionadas y 31,17 % en la aplicación completa. Los informes XML están en `docs/`.
 
 ## Entrega
 

@@ -341,6 +341,10 @@ fun CorpalivApp(vm: AppViewModel = viewModel()) {
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                     label = "Cambio de pantalla"
                 ) { pantalla ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                 when (pantalla) {
                     Pantalla.INICIO -> Inicio(vm)
                     Pantalla.PROGRAMAS -> Programas(vm)
@@ -376,6 +380,7 @@ fun CorpalivApp(vm: AppViewModel = viewModel()) {
                     }
 
                     Pantalla.GESTION_DETALLE -> GestionDetalle(vm, state)
+                }
                 }
                 }
             }
