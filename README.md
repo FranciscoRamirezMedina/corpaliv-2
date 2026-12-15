@@ -1,25 +1,68 @@
 # CORPALIV 2.0
 
-Proyecto académico Android nativo con Jetpack Compose, dos microservicios Spring Boot y MySQL. Programas, solicitudes, seguimiento y gestión usan servicios reales. Los tres programas iniciales son contenido académico de demostración; las solicitudes de prueba se guardan realmente en MySQL.
+Aplicación Android para conocer las iniciativas de CORPALIV, enviar solicitudes de colaboración y consultar su estado. Es un proyecto académico independiente.
+
+**Asignatura:** DSY1105 — Desarrollo de Aplicaciones Móviles
+**Equipo:** 08
+**Integrantes:** Maximiliano Ureta y Francisco Ramirez
+
+## Funciones
+
+- Consultar la Escuela Especial Jan Van Dijk, el Programa de Inclusión Laboral y el Taller Sociolaboral.
+- Registrar una cuenta de colaborador, editar el perfil y recuperar la contraseña.
+- Guardar una foto de perfil desde la cámara o la galería.
+- Enviar solicitudes, guardar el código de seguimiento y consultar solicitudes propias.
+- Gestionar solicitudes desde el acceso de gestor.
+- Administrar roles y el estado de las cuentas desde el acceso de administrador.
+- Consultar el próximo feriado mediante una API externa.
+
+Los textos institucionales se basan en [CORPALIV](https://corpaliv.cl/), su [Escuela Jan Van Dijk](https://corpaliv.cl/nuestra-escuela/) y [Alba Lab](https://corpaliv.cl/red-socio-laboral/). Las solicitudes y cuentas de esta versión son de prueba.
 
 ## Estructura
 
-- `android/`: proyecto Kotlin y Jetpack Compose.
-- `backend/ms-contenidos/`: servicio de programas, puerto 8081.
-- `backend/ms-vinculacion/`: servicio de solicitudes y gestión, puerto 8082.
-- `database/`: creación reproducible de dos bases y permisos mínimos.
-- `docs/`: guía local y decisiones del proyecto.
+- `android/` contiene la aplicación Kotlin con Jetpack Compose, MVVM y Retrofit.
+- `backend/ms-contenidos/` sirve el catálogo de programas.
+- `backend/ms-vinculacion/` gestiona cuentas y solicitudes con Spring Boot y Spring Security.
+- `database/` contiene el script de creación de bases MySQL.
+- `docs/` contiene instrucciones y evidencia técnica.
+- `entregables/` contiene el APK firmado.
 
-## Inicio rápido
+## Ejecución
 
-En esta PC, desde la raíz ejecuta `powershell -ExecutionPolicy Bypass -File .\iniciar-defensa.ps1`: inicia MySQL, ambos servicios, el emulador y la app. Lee también [docs/ejecucion-local.md](docs/ejecucion-local.md). El emulador usa `10.0.2.2` para acceder a los puertos locales 8081 y 8082. Los endpoints de salud en `127.0.0.1:8081/actuator/health` y `127.0.0.1:8082/actuator/health` deben indicar `UP`.
+Se necesita JDK 21, Android Studio con SDK 36, MySQL 8.4 y acceso a Internet para descargar dependencias. Para probar la recuperación de clave se utiliza un servidor SMTP local, como Mailpit.
 
-El APK académico firmado de demostración local está en `entregables/CORPALIV-2-firmado.apk`. Se construyó con la configuración debug para permitir conexión HTTP solo a `10.0.2.2` y se firmó con una llave académica propia. La llave y contraseña permanecen solo en `tmp/` privado. Para una publicación fuera del emulador se requiere HTTPS.
+1. Crea las bases y los usuarios de MySQL siguiendo [la guía de ejecución](docs/ejecucion-local.md).
+2. Configura las variables de entorno de cada servicio y arráncalos en terminales separadas.
+3. Comprueba que `http://127.0.0.1:8081/actuator/health` y `http://127.0.0.1:8082/actuator/health` respondan `UP`.
+4. Abre `android/` en Android Studio y ejecuta la app en el emulador. El emulador accede al computador mediante `10.0.2.2`.
 
-Flujo principal: Compose → ViewModel → Repository → Retrofit → Controller → Service → Repository JPA → MySQL. Las carpetas Android `data`, `ui`, `viewmodel` y las carpetas Spring `controller`, `dto`, `model`, `repository`, `service` siguen los ejemplos del profesor. [Guía breve para la defensa](docs/guia-defensa-codigo.md). El feriado se consulta por una API externa HTTPS independiente.
+La configuración HTTP del APK firmado se limita al acceso local de la demostración. Para un despliegue público se requiere HTTPS.
 
-Resultados: [Sprint 0](docs/evidencia-sprint-0.md), [Sprint 1](docs/evidencia-sprint-1.md), [Sprint 2](docs/evidencia-sprint-2.md) y [Sprint 3: pruebas y cobertura](docs/evidencia-sprint-3.md). Los PDF/ZIP académicos del profesor y los archivos privados permanecen fuera de este repositorio.
+## Rutas principales
 
-## Autoría y alcance
+| Servicio | Método y ruta |
+|---|---|
+| Contenidos | `GET /programas`, `GET /programas/{id}` |
+| Vinculación | `POST /solicitudes`, `GET /seguimiento/{codigo}` |
+| Cuentas | `POST /cuentas/registro`, `GET /cuentas/perfil`, `PUT /cuentas/perfil` |
+| Cuentas | `GET /cuentas/mis-solicitudes`, `POST /cuentas/recuperar-clave`, `POST /cuentas/restablecer-clave` |
+| Gestión | `GET /admin/sesion`, `GET /admin/solicitudes`, `PUT /admin/solicitudes/{id}`, `DELETE /admin/solicitudes/{id}` |
+| Administración | `GET /admin/usuarios`, `PUT /admin/usuarios/{id}/rol`, `PUT /admin/usuarios/{id}/estado` |
 
-El historial Git refleja únicamente quien realizó cada cambio. No se atribuyen tareas ni commits al otro integrante. Los contenidos, imágenes y datos de evaluación deben ser ficticios o estar autorizados.
+## Pruebas
+
+Desde la raíz del proyecto en PowerShell
+
+```powershell
+.\android\gradlew.bat -p .\android :app:jacocoLogicReport :app:jacocoAppReport
+.\backend\ms-contenidos\mvnw.cmd -f .\backend\ms-contenidos\pom.xml test
+.\backend\ms-vinculacion\mvnw.cmd -f .\backend\ms-vinculacion\pom.xml test
+```
+
+Los informes de líneas de Android registran 90 % en las clases de lógica seleccionadas y 31,52 % en la aplicación completa. Los informes XML están en `docs/`.
+
+## Entrega
+
+El APK firmado se encuentra en `entregables/CORPALIV-2-firmado.apk`. El almacén de firma se conserva localmente en `C:\Users\fandr\corpaliv-firma.jks`. La contraseña se conserva fuera del repositorio.
+
+[Tablero de Trello — CORPALIV, Equipo 08](https://trello.com/b/NTJYMzkT/mi-tablero-de-trello)

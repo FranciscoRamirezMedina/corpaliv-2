@@ -1,35 +1,149 @@
 # Ejecución local de CORPALIV 2.0
 
-En esta PC puedes iniciar todo con `powershell -ExecutionPolicy Bypass -File .\iniciar-defensa.ps1` desde la raíz. El script usa solo los archivos privados locales bajo `tmp/` y abre la app en el emulador visible. Para la explicación del código, lee [guia-defensa-codigo.md](guia-defensa-codigo.md).
+Esta guía explica cómo iniciar MySQL, los dos microservicios y la aplicación Android en Windows.
 
 ## Requisitos
 
-- Android Studio con SDK Android 37 y un emulador configurado. Abrir la carpeta `android/` como proyecto independiente.
-- JDK 17 o superior, Maven Wrapper y Gradle Wrapper con acceso a las distribuciones y dependencias.
-- MySQL local en puerto 3306. No usar `root` como usuario de la aplicación.
+- Git.
+- JDK 21. Los servicios están configurados para Java 17 y también pueden ejecutarse con JDK 21.
+- Android Studio con Android SDK 36 y un emulador.
+- MySQL 8.4 escuchando en `localhost:3306`.
+- Acceso a Internet para descargar dependencias y consultar la API de feriados.
 
-En este PC se preparó MySQL 8.4 portátil bajo `tmp/` (ignorado por Git). Para reutilizarlo, iniciar `tmp/mysql/mysql-8.4.13-winx64/bin/mysqld.exe --defaults-file=tmp/my.ini` desde la raíz del repositorio y cargar `. .\tmp\db-env.ps1` en cada terminal PowerShell antes de iniciar los servicios. Este archivo privado también define el usuario y contraseña del gestor de demostración; consúltalo localmente para la defensa. Mantener `tmp/` fuera de Git: contiene credenciales y datos locales. En un clon nuevo, instalar MySQL y crear usuarios con el SQL indicado abajo.
+## 1. Crear las bases de datos
 
-## MySQL
+Inicia MySQL. Desde MySQL Workbench, abre y ejecuta:
 
-1. Ejecutar `database/01-create-databases.sql` con un usuario administrador de MySQL.
-2. Crear dos usuarios de aplicación distintos. Las sentencias `CREATE USER` y `GRANT` del SQL son ejemplos comentados: reemplazar los marcadores por contraseñas privadas en una consola segura, sin guardar el comando con claves en Git.
-3. En PowerShell, configurar para **la sesión actual** las variables `CORPALIV_CONTENIDOS_DB_USER`, `CORPALIV_CONTENIDOS_DB_PASSWORD`, `CORPALIV_VINCULACION_DB_USER` y `CORPALIV_VINCULACION_DB_PASSWORD`. Las URL opcionales se llaman `CORPALIV_CONTENIDOS_DB_URL` y `CORPALIV_VINCULACION_DB_URL`. Para crear el gestor inicial, definir `CORPALIV_GESTOR_USER` y `CORPALIV_GESTOR_PASSWORD` antes del primer arranque de `ms-vinculacion`. El servicio guarda un hash BCrypt, nunca la contraseña en texto plano. En arranques posteriores, las credenciales del gestor deben coincidir con el registro ya creado en MySQL.
+```text
+database/01-create-databases.sql
+```
 
-## Servicios
+El script crea las bases `corpaliv_contenidos` y `corpaliv_vinculacion`.
 
-Definir `JAVA_HOME` para un JDK 17 o superior (en este PC funciona `C:\Users\ASPIRINA\.jdks\jbr-21.0.11`). Desde `backend/ms-contenidos/`: `.\mvnw.cmd spring-boot:run`. Desde otra terminal en `backend/ms-vinculacion/`: `.\mvnw.cmd spring-boot:run`. Comprobar `http://127.0.0.1:8081/actuator/health` y `http://127.0.0.1:8082/actuator/health`; deben responder 200 con `UP`, incluida la comprobación de MySQL. Si MySQL no está disponible, la aplicación no inicia o health responde 503. Los servicios escuchan solo en `127.0.0.1` para la demo local. Hibernate crea/actualiza las tablas durante el arranque local; no hay migraciones de producción en este sprint.
+Cada microservicio usa un usuario distinto. Si todavía no existen, créalos en MySQL con contraseñas propias:
 
-## Android
+```sql
+CREATE USER IF NOT EXISTS 'corpaliv_contenidos_app'@'localhost'
+IDENTIFIED BY 'REEMPLAZA_CON_TU_CLAVE';
 
-Abrir `android/` en Android Studio, configurar Gradle JDK 21, esperar la sincronización, seleccionar `CORPALIV_Test_API_37` y pulsar Run. También se puede compilar con `android/gradlew.bat -p android :app:assembleDebug`. El emulador de prueba quedó operativo con Windows Hypervisor Platform; `emulator.exe -accel-check` informa `WHPX ... installed and usable`. Si Android Studio muestra el AVD antiguo `Medium_Phone_API_37.0`, seleccionar el AVD de prueba, que se creó sin borrar el anterior. El primer arranque del AVD puede ser lento.
+CREATE USER IF NOT EXISTS 'corpaliv_vinculacion_app'@'localhost'
+IDENTIFIED BY 'REEMPLAZA_CON_OTRA_CLAVE';
 
-La app de Sprint 2 usa `10.0.2.2:8081` y `10.0.2.2:8082` desde el emulador para llegar al PC. En un teléfono físico se requiere otra dirección y red alcanzable. Inicio y Programas consultan `ms-contenidos`; enviar el formulario crea una solicitud en `ms-vinculacion` y devuelve un código UUID. El menú secundario ofrece Seguimiento y Acceso gestor. El acceso gestor comprueba realmente usuario y contraseña; las credenciales permanecen solo en memoria mientras la sesión está abierta. El feriado se consulta por HTTPS a `api.roison.cl` y tiene mensaje de error/reintento independiente. El HTTP sin cifrar a `10.0.2.2` está permitido solo en la variante debug; un despliegue real requiere HTTPS para los servicios, especialmente antes de usar HTTP Basic.
+GRANT ALL PRIVILEGES ON corpaliv_contenidos.*
+TO 'corpaliv_contenidos_app'@'localhost';
 
-## Límites de esta entrega
+GRANT ALL PRIVILEGES ON corpaliv_vinculacion.*
+TO 'corpaliv_vinculacion_app'@'localhost';
+```
 
-Las semillas de programas son académicas y no afirman datos institucionales reales. El hash del gestor se crea con variables de entorno solo si todavía no existe ese usuario. El límite de seguimiento es de 30 peticiones por IP y minuto en memoria; se reinicia con el servicio y no es distribuido. Para cambiar la URL del backend o usar un dispositivo físico hay que ajustar `ApiRepository.kt` y la configuración de red debug. No se ha preparado despliegue público ni HTTPS para el backend.
+Reemplaza los dos textos de contraseña antes de ejecutar las sentencias. No guardes contraseñas reales en los archivos SQL ni en GitHub.
 
-## Pruebas de Sprint 3
+## 2. Iniciar el servicio de contenidos
 
-Con JDK 21 y el SDK configurados, ejecutar desde la raíz `android/gradlew.bat -p android :app:testDebugUnitTest :app:jacocoLogicReport :app:jacocoAppReport :app:assembleDebug`. Los informes HTML quedan en `android/app/build/reports/jacoco/`; los XML verificados se conservaron en `docs/`. Para la prueba integral, iniciar MySQL, ambos servicios y el AVD antes de `android/gradlew.bat -p android :app:connectedDebugAndroidTest`. Esta prueba crea una solicitud ficticia real y consulta la API externa; requiere conectividad. En cada servicio, `.\mvnw.cmd test` ejecuta las pruebas Java.
+Abre una ventana de PowerShell en la carpeta raíz del repositorio y ejecuta:
+
+```powershell
+cd .\backend\ms-contenidos
+
+$env:CORPALIV_CONTENIDOS_DB_USER = "corpaliv_contenidos_app"
+$env:CORPALIV_CONTENIDOS_DB_PASSWORD = Read-Host "Contraseña MySQL de contenidos" -AsSecureString
+$env:CORPALIV_CONTENIDOS_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $env:CORPALIV_CONTENIDOS_DB_PASSWORD).Password
+
+.\mvnw.cmd spring-boot:run
+```
+
+Deja esa ventana abierta mientras uses la aplicación. Spring crea o actualiza las tablas al iniciar el servicio.
+
+## 3. Iniciar el servicio de vinculación
+
+Abre otra ventana de PowerShell en la carpeta raíz del repositorio y ejecuta:
+
+```powershell
+cd .\backend\ms-vinculacion
+
+$env:CORPALIV_VINCULACION_DB_USER = "corpaliv_vinculacion_app"
+$env:CORPALIV_VINCULACION_DB_PASSWORD = Read-Host "Contraseña MySQL de vinculación" -AsSecureString
+$env:CORPALIV_VINCULACION_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $env:CORPALIV_VINCULACION_DB_PASSWORD).Password
+
+$env:CORPALIV_GESTOR_USER = "gestor-demo"
+$env:CORPALIV_GESTOR_PASSWORD = Read-Host "Contraseña para el gestor de demostración" -AsSecureString
+$env:CORPALIV_GESTOR_PASSWORD = [System.Net.NetworkCredential]::new("", $env:CORPALIV_GESTOR_PASSWORD).Password
+
+$env:CORPALIV_ADMIN_USER = "admin-demo"
+$env:CORPALIV_ADMIN_EMAIL = "admin-demo@example.com"
+$env:CORPALIV_ADMIN_PASSWORD = Read-Host "Contraseña del administrador" -AsSecureString
+$env:CORPALIV_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $env:CORPALIV_ADMIN_PASSWORD).Password
+
+.\mvnw.cmd spring-boot:run
+```
+
+La aplicación crea el usuario gestor la primera vez que inicia, si las variables del gestor están configuradas y ese usuario aún no existe. Si ya tienes un gestor guardado en la base, debes ingresar con las credenciales que se usaron al crearlo.
+
+## 4. Comprobar los servicios
+
+Con las dos ventanas de los microservicios abiertas, ejecuta en otra terminal:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8081/actuator/health
+Invoke-RestMethod http://127.0.0.1:8082/actuator/health
+```
+
+Ambas respuestas deben mostrar:
+
+```text
+status
+------
+UP
+```
+
+Si un servicio no inicia, revisa primero que MySQL esté activo, que la base correspondiente exista y que el usuario y la contraseña sean correctos.
+
+## 5. Abrir y ejecutar Android
+
+1. Abre Android Studio.
+2. Selecciona **Open** y elige la carpeta `android/` dentro del repositorio.
+3. Espera a que Gradle termine la sincronización.
+4. Selecciona un emulador y pulsa **Run**.
+
+El emulador utiliza `10.0.2.2` para conectarse a los servicios del computador. La configuración de esta versión usa los puertos `8081` y `8082`. No reemplaces esas direcciones por `localhost` en el emulador.
+
+También puedes compilar desde PowerShell, ubicado en la raíz del repositorio:
+
+```powershell
+.\android\gradlew.bat -p .\android :app:assembleDebug
+```
+
+El SDK de Android y `local.properties` son configuraciones locales de cada PC. No agregues `local.properties` al repositorio.
+
+## 6. API externa
+
+La app consulta los feriados en:
+
+```text
+https://api.roison.cl/feriados.json
+```
+
+Para ver esa información se necesita conexión a Internet. Si la API no responde, los programas y solicitudes siguen dependiendo de los microservicios propios.
+
+## Detener los servicios
+
+En cada ventana de PowerShell donde ejecutaste `spring-boot:run`, presiona **Ctrl+C**. Cierra el emulador desde Android Studio cuando termines.
+## Correo de recuperación
+
+Vinculación usa SMTP en localhost:1025 por defecto. Para una demostración local con Docker, inicia Mailpit si ya existe el contenedor.
+
+```powershell
+docker start corpaliv-mailpit
+```
+
+Si aún no existe, créalo una sola vez.
+
+```powershell
+docker run --name corpaliv-mailpit -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 -d axllent/mailpit
+```
+
+Los mensajes de prueba se consultan en http://127.0.0.1:8025. La cuenta de administrador se crea al iniciar Vinculación si las variables indicadas están configuradas y la cuenta aún no existe.
+
+## APK firmado
+
+En Android Studio selecciona Build → Generate Signed App Bundle or APK → APK. Elige el almacén de firma local y la variante release. Conserva el archivo .jks fuera del repositorio. El APK firmado de la entrega se encuentra en entregables/.

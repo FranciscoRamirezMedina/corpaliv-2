@@ -44,6 +44,9 @@ class AppViewModelTest {
         override suspend fun solicitudes(auth: String): List<Solicitud> { revisar(); return solicitudesGuardadas }
         override suspend fun actualizar(auth: String, id: Long, data: Map<String, String>): Solicitud { revisar(); actualizacion = data; return solicitud }
         override suspend fun eliminar(auth: String, id: Long) { revisar(); eliminado = true; solicitudesGuardadas = emptyList() }
+        override suspend fun usuariosAdmin(auth: String): List<CuentaAdmin> {
+            throw HttpException(Response.error<List<CuentaAdmin>>(403, "Acceso denegado".toResponseBody()))
+        }
         override suspend fun proximoFeriado(): Feriado? { revisar(); return Feriado("2026-12-08", "Feriado") }
         override fun basic(usuario: String, clave: String) = "Basic prueba"
     }

@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -34,15 +35,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable internal fun Inicio(vm: AppViewModel) {
-    Heading("Conecta, conoce y colabora", "Descubre cómo apoyar la inclusión, la educación y la formación para el trabajo.")
+    Row(Modifier.fillMaxWidth().height(6.dp)) {
+        listOf(Teal, MarcaRosa, MarcaAmarillo, MarcaCeleste, Green).forEach {
+            Spacer(Modifier.weight(1f).fillMaxHeight().background(it))
+        }
+    }
+    Heading("Conecta, conoce y colabora", "Conoce la educación especializada y la inclusión sociolaboral de CORPALIV.")
     InfoCard {
-        Text("CORPALIV / Alba Lab", color = Navy, fontWeight = FontWeight.Bold)
-        Text("Un espacio para conocer iniciativas y expresar interés en colaborar.", color = Navy)
+        Text("CORPALIV / Alba Lab", color = Teal, fontWeight = FontWeight.Bold)
+        Text("Explora la Escuela Jan Van Dijk y las iniciativas de inclusión laboral de Alba Lab.", color = Navy)
         PrimaryButton("Quiero colaborar") { vm.ir(Pantalla.COLABORAR) }
         OutlineButton("Conocer programas") { vm.ir(Pantalla.PROGRAMAS) }
     }
 }
-
 @Composable internal fun ProgramaCard(programa: Programa, onClick: () -> Unit) {
     Card(onClick = onClick, shape = CardShape, colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp)) {
         Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -67,7 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable internal fun Programas(vm: AppViewModel) {
     val state by vm.state.collectAsState()
-    Heading("Programas", "Explora iniciativas de ejemplo para conocer el recorrido de la aplicación.")
+    Heading("Programas", "Conoce la Escuela Jan Van Dijk y las iniciativas sociolaborales de Alba Lab.")
     state.programas.forEach { ProgramaCard(it) { vm.detalle(it.id) } }
     if (state.programas.isEmpty() && !state.cargando) OutlineButton("Reintentar carga") { vm.cargarProgramas() }
     InfoCard {
@@ -156,5 +161,5 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable internal fun Sobre() {
     Heading("Sobre CORPALIV", "Proyecto académico")
-    InfoCard { Text("Esta aplicación permite conocer programas de demostración institucional y expresar interés en colaborar con CORPALIV / Alba Lab. Los programas de ejemplo no representan cifras ni casos institucionales reales.", color = Navy) }
+    InfoCard { Text("CORPALIV trabaja por la educación y la inclusión de personas con discapacidad múltiple. Su Escuela Jan Van Dijk ofrece educación especializada y la red Alba Lab promueve la inclusión sociolaboral. Esta aplicación es un proyecto académico independiente.", color = Navy) }
 }
