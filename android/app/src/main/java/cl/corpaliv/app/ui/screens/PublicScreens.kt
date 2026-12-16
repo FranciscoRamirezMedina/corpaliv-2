@@ -131,7 +131,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable internal fun Confirmacion(vm: AppViewModel, codigo: String) {
     val context = LocalContext.current
-    Text("✓", color = Green, style = MaterialTheme.typography.displayLarge, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    ConfettiAnimation(codigo)
     Heading("Solicitud enviada", "Tu solicitud fue guardada. Conserva el código para consultar su estado.")
     InfoCard {
         Text("Código de seguimiento", color = Navy)
